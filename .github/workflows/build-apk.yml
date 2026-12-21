@@ -58,24 +58,29 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Validate release signing secrets
+      - name: Check release signing secrets
+        id: signing
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_PASSWORD" ]; then
-            echo "ERROR: Missing required GitHub Secrets: KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_PASSWORD"
-            exit 1
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Signing secrets not configured in this repository — skipping signed AAB build. Add KEYSTORE_BASE64, KEYSTORE_PASSWORD and KEY_PASSWORD secrets to enable it."
+          else
+            echo "available=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Decode release keystore from GitHub Secrets
+        if: steps.signing.outputs.available == 'true'
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
           echo "$KEYSTORE_BASE64" | base64 --decode > "${{ github.workspace }}/release-keystore.jks"
 
       - name: Build Signed Release AAB (bundleRelease)
+        if: steps.signing.outputs.available == 'true'
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
@@ -83,6 +88,7 @@ jobs:
           gradle bundleRelease             -Pandroid.injected.signing.store.file="${{ github.workspace }}/release-keystore.jks"             -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD"             -Pandroid.injected.signing.key.alias="holybible"             -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
 
       - name: Verify AAB signature (com.holybibleversewidgets.app v1.0.13)
+        if: steps.signing.outputs.available == 'true'
         run: |
           AAB_PATH="app/build/outputs/bundle/release/app-release.aab"
           if [ ! -f "$AAB_PATH" ]; then
@@ -92,6 +98,7 @@ jobs:
           jarsigner -verify -verbose -certs "$AAB_PATH" | head -n 40
 
       - name: Upload Signed Play Store AAB
+        if: steps.signing.outputs.available == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: HolyBibleVerseWidgets-1.0.13-release-aab
