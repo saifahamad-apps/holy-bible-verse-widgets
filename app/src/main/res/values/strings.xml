@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Holy Bible Verse Widgets</string>
+    <string name="widget_small_label">Daily Verse — Small (2×1)</string>
+    <string name="widget_square_label">Daily Verse — Square (2×2)</string>
+    <string name="widget_medium_label">Daily Verse — Medium (4×2)</string>
+    <string name="widget_large_label">Daily Verse — Large (4×3)</string>
+    <string name="widget_description">Shows today\'s Old Testament KJV verse and updates automatically at midnight.</string>
+    <string name="widget_banner_label">Bible Verse Banner (4×1)</string>
+    <string name="widget_wide_strip_label">Bible Verse Wide Strip (5×1)</string>
+</resources>
